@@ -125,6 +125,6 @@ class CityScene extends Phaser.Scene{
 }
 function startGame(){
   ui.innerHTML="";
-  game=new Phaser.Game({type:Phaser.AUTO,parent:"game",backgroundColor:"#263b3b",pixelArt:true,roundPixels:true,antialias:false,scale:{mode:Phaser.Scale.RESIZE,width:"100%",height:"100%"},render:{pixelArt:true,antialias:false,roundPixels:true},scene:[CityScene],fps:{target:60,forceSetTimeOut:false}});
+  game=new Phaser.Game({type:Phaser.AUTO,parent:"game",backgroundColor:"#263b3b",pixelArt:true,roundPixels:true,antialias:false,scale:{mode:Phaser.Scale.RESIZE,width:800,height:600,autoCenter:Phaser.Scale.CENTER_BOTH},render:{pixelArt:true,antialias:false,roundPixels:true},scene:[CityScene],fps:{target:60,forceSetTimeOut:false}});
 }
 showMenu();
