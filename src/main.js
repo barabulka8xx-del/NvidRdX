@@ -1,4 +1,4 @@
-let Phaser = null;
+import Phaser from "phaser";
 import "./style.css";
 
 const STORAGE_KEY = "silicon-empire-companies-v1";
@@ -190,7 +190,6 @@ class OfficeScene extends Phaser.Scene{
 async function startGame(){
   ui.innerHTML="";
   try{
-    if(!Phaser) Phaser=(await import("phaser")).default;
     game=new Phaser.Game({type:Phaser.AUTO,parent:"game",backgroundColor:"#263b3b",pixelArt:true,roundPixels:true,antialias:false,scale:{mode:Phaser.Scale.RESIZE,width:800,height:600,autoCenter:Phaser.Scale.CENTER_BOTH},render:{pixelArt:true,antialias:false,roundPixels:true},scene:[CityScene,OfficeScene],fps:{target:60,forceSetTimeOut:false}});
   }catch(error){
     console.error("Silicon Empire startup error:",error);
