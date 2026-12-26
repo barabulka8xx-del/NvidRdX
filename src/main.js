@@ -10,6 +10,26 @@ let activeCompany=null;
 let game=null;
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+// Company simulation + independent mobile HUD
+let hudMode="city",toastTimer=0;
+function ensureCompany(c){c.cash=Number(c.cash)||25000;c.year=Number(c.year)||1995;c.month=Number(c.month)||1;c.day=Number(c.day)||1;c.speed=[0,1,2].includes(Number(c.speed))?Number(c.speed):1;c.timeRemainder=Number(c.timeRemainder)||0;c.expansionLevel=Number(c.expansionLevel)||0;c.lots=Array.isArray(c.lots)&&c.lots.length?c.lots:[{x:1152,y:896}];c.products=Array.isArray(c.products)?c.products:[];c.production=Array.isArray(c.production)?c.production:[];c.inventory=Array.isArray(c.inventory)?c.inventory:[];return c;}
+function saveActive(){const i=companies.findIndex(c=>c&&c.id===activeCompany.id);if(i>=0){companies[i]=activeCompany;persist(companies);}}
+function money(n){return Math.max(0,Number(n)||0).toLocaleString("ru-RU")+" ₽";}
+function toast(t){const e=ui.querySelector("#game-toast");if(!e)return;e.textContent=t;e.classList.add("visible");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("visible"),2600);}
+function refreshHud(){const d=ui.querySelector("#sim-date"),c=ui.querySelector("#sim-cash"),sp=ui.querySelector("#speed-toggle"),lv=ui.querySelector("#sim-level"),o=ui.querySelector("#office-toggle");if(d)d.textContent=String(activeCompany.day).padStart(2,"0")+"."+String(activeCompany.month).padStart(2,"0")+"."+activeCompany.year;if(c)c.textContent=money(activeCompany.cash);if(sp)sp.textContent=activeCompany.speed===0?"ПАУЗА":activeCompany.speed+"x";if(lv)lv.textContent="Участок · ур. "+activeCompany.expansionLevel;if(o)o.textContent=hudMode==="office"?"ГОРОД":"ОФИС";}
+function mountHud(mode){hudMode=mode;ui.innerHTML='<div class="game-hud"><div class="sim-top"><div class="sim-brand"><b>'+esc(activeCompany.name)+'</b><small id="sim-level"></small></div><div class="sim-stats"><b id="sim-cash"></b><small id="sim-date"></small></div></div><div id="game-toast" class="game-toast"></div><nav class="action-dock"><button id="office-toggle" class="dock-btn">ОФИС</button><button id="expand-action" class="dock-btn">РАСШИРИТЬ</button><button id="build-action" class="dock-btn dock-primary">СБОРКА CPU/GPU</button><button id="speed-toggle" class="dock-btn dock-speed">1x</button></nav></div>';ui.querySelector("#office-toggle").onclick=()=>game.scene.start(hudMode==="office"?"city":"office");ui.querySelector("#expand-action").onclick=expandCompany;ui.querySelector("#build-action").onclick=openBuilder;ui.querySelector("#speed-toggle").onclick=()=>{activeCompany.speed=activeCompany.speed===0?1:activeCompany.speed===1?2:0;saveActive();refreshHud();};refreshHud();}
+function tickCompany(delta){if(!activeCompany)return;if(activeCompany.speed){activeCompany.timeRemainder+=Math.min(100,Math.max(0,delta||0))*activeCompany.speed;let changed=false;while(activeCompany.timeRemainder>=10000){activeCompany.timeRemainder-=10000;activeCompany.day++;changed=true;if(activeCompany.day>30){activeCompany.day=1;activeCompany.month++;if(activeCompany.month>12){activeCompany.month=1;activeCompany.year++;}}for(const j of activeCompany.production){if(j.status!=="complete"){j.daysDone++;if(j.daysDone>=j.daysTotal){j.status="complete";activeCompany.inventory.push({productId:j.productId,quantity:j.quantity});}}}}if(changed)saveActive();}refreshHud();}
+function expandCompany(){const cost=8000+activeCompany.expansionLevel*6500;if(activeCompany.cash<cost){toast("Не хватает "+money(cost-activeCompany.cash)+" для расширения.");return;}activeCompany.cash-=cost;activeCompany.expansionLevel++;const off=[[128,0],[0,128],[-128,0],[0,-128],[128,128],[-128,128],[-128,-128],[128,-128]],p=off[(activeCompany.expansionLevel-1)%off.length],lot={x:1152+p[0],y:896+p[1]};activeCompany.lots.push(lot);saveActive();const city=game.scene.getScene("city");if(city.scene.isActive())city.addCompanyLot(lot.x,lot.y);refreshHud();toast("Участок расширен. Следующее расширение: "+money(8000+activeCompany.expansionLevel*6500));}
+function buildCost(k,a,r,f){return(k==="GPU"?9500:6500)+(a==="advanced"?5000:a==="dense"?9000:0)+(r==="basic"?900:r==="pro"?2100:0)+f*650;}
+function openBuilder(){if(ui.querySelector("#builder-modal"))return;ui.insertAdjacentHTML("beforeend",'<section class="builder-modal" id="builder-modal"><div class="builder-sheet"><header><div><small>ИНЖЕНЕРНЫЙ ОТДЕЛ</small><h2>Конструктор CPU / GPU</h2></div><button id="builder-close" class="builder-close">×</button></header><div class="builder-preview"><canvas id="product-preview" width="360" height="190"></canvas><div class="preview-caption" id="preview-caption"></div></div><div class="builder-fields"><label>Направление<select id="product-kind"><option>CPU</option><option>GPU</option></select></label><label>Архитектура<select id="product-arch"><option value="basic">Базовая</option><option value="advanced">Продвинутая</option><option value="dense">Высокоплотная</option></select></label><label>Радиатор<select id="product-rad"><option value="none">Нет</option><option value="basic">Базовый</option><option value="pro">Усиленный</option></select></label><label>Вентиляторы<select id="product-fans"><option>0</option><option>1</option><option>2</option></select></label></div><div class="builder-cost"><span>Себестоимость</span><b id="product-cost"></b></div><div class="builder-actions"><button id="product-save" class="builder-secondary">СОХРАНИТЬ ПРОЕКТ</button><button id="product-batch" class="builder-primary" disabled>ЗАПУСТИТЬ ПАРТИЮ</button></div><p class="builder-note" id="builder-note">Сначала сохрани проект. Партия из 10 единиц занимает 5 игровых дней.</p></div></section>');
+ const $=id=>ui.querySelector("#"+id),ctx=$("product-preview").getContext("2d");let project=null,angle=0,raf=0;
+ function render(){const k=$("product-kind").value,a=$("product-arch").value,r=$("product-rad").value,f=Number($("product-fans").value),cost=buildCost(k,a,r,f);$("product-cost").textContent=money(cost);$("preview-caption").textContent=k+" · "+a+" · радиатор "+r+" · вентиляторы "+f;ctx.clearRect(0,0,360,190);ctx.fillStyle="#101a20";ctx.fillRect(0,0,360,190);ctx.fillStyle="#263b36";if(k==="CPU"){ctx.fillRect(105,42,150,106);ctx.fillStyle="#d4c69a";ctx.fillRect(117,54,126,82);ctx.fillStyle="#263e46";ctx.fillRect(137,74,86,42);}else{ctx.fillRect(48,76,264,54);ctx.fillStyle="#b49a61";ctx.fillRect(65,84,230,38);ctx.fillStyle="#d4c69a";ctx.fillRect(130,68,100,69);ctx.fillStyle="#263e46";ctx.fillRect(143,81,74,43);}if(r!=="none"){ctx.fillStyle=r==="pro"?"#b7c5c9":"#82969b";ctx.fillRect(k==="CPU"?112:122,k==="CPU"?35:50,k==="CPU"?136:116,14);ctx.fillStyle="#d4e0df";for(let x=120;x<245;x+=r==="pro"?7:12)ctx.fillRect(x,26,3,9);}for(let i=0;i<f;i++){const x=k==="CPU"?(f===1?180:145+i*70):(f===1?180:140+i*80),y=k==="CPU"?91:96;ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle="#9ab7b3";for(let b=0;b<5;b++){ctx.rotate(1.256);ctx.fillRect(-3,-20,6,16);}ctx.fillStyle="#d3c99d";ctx.beginPath();ctx.arc(0,0,5,0,7);ctx.fill();ctx.restore();}angle+=.04;raf=requestAnimationFrame(render);}
+ ["product-kind","product-arch","product-rad","product-fans"].forEach(id=>$(id).onchange=()=>{project=null;$("product-batch").disabled=true;});
+ $("product-save").onclick=()=>{const p={id:String(Date.now()),kind:$("product-kind").value,architecture:$("product-arch").value,radiator:$("product-rad").value,fans:Number($("product-fans").value),unitCost:buildCost($("product-kind").value,$("product-arch").value,$("product-rad").value,Number($("product-fans").value)),name:"SE "+$("product-kind").value+" "+(activeCompany.products.length+1)};activeCompany.products.push(p);project=p;saveActive();$("product-batch").disabled=false;$("builder-note").textContent="Проект сохранён. Себестоимость единицы: "+money(p.unitCost);};
+ $("product-batch").onclick=()=>{if(!project)return;const total=project.unitCost*10;if(activeCompany.cash<total){$("builder-note").textContent="Не хватает "+money(total-activeCompany.cash)+" на партию.";return;}activeCompany.cash-=total;activeCompany.production.push({id:String(Date.now()),productId:project.id,productName:project.name,quantity:10,daysDone:0,daysTotal:5,status:"running",cost:total});saveActive();refreshHud();$("builder-note").textContent="Партия запущена: 10 шт., 5 игровых дней.";};
+ $("builder-close").onclick=()=>{cancelAnimationFrame(raf);$("builder-modal").remove();};render();
+}
 function showMenu(){
   if(game){game.destroy(true);game=null;}
   ui.innerHTML=`<section class="screen"><div class="panel">
@@ -19,14 +39,14 @@ function showMenu(){
     <p class="sub" style="margin:17px 0 0;font-size:10px">До трёх независимых компаний · сохранение на этом устройстве</p>
   </div></section>`;
   ui.querySelectorAll("[data-create]").forEach(b=>b.onclick=()=>showCreate(Number(b.dataset.create)));
-  ui.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{activeCompany=companies[Number(b.dataset.open)];startGame();});
+  ui.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{activeCompany=ensureCompany(companies[Number(b.dataset.open)]);startGame();});
 }
 function showCreate(slot){
   ui.innerHTML=`<section class="screen"><div class="panel"><div class="eyebrow">Новая история начинается здесь</div><h2 class="brand" style="font-size:30px">Создать компанию</h2><p class="sub">Выбери название. В 1995 году у тебя пока только небольшой гараж и большая идея.</p>
   <form id="create-form"><div class="form-row"><label for="company-name">Название компании</label><input id="company-name" maxlength="28" minlength="2" placeholder="Например, Vortex Technologies" required autocomplete="off"></div><div class="actions"><button type="button" class="btn secondary" id="back">Назад</button><button class="btn primary" type="submit">ОСНОВАТЬ КОМПАНИЮ</button></div></form></div></section>`;
   ui.querySelector("#back").onclick=showMenu;
   ui.querySelector("#company-name").focus();
-  ui.querySelector("#create-form").onsubmit=e=>{e.preventDefault();const name=ui.querySelector("#company-name").value.trim();if(name.length<2)return;activeCompany={id:crypto.randomUUID?.()||String(Date.now()),name,year:1995,cash:25000,createdAt:Date.now()};companies[slot]=activeCompany;persist(companies);startGame();};
+  ui.querySelector("#create-form").onsubmit=e=>{e.preventDefault();const name=ui.querySelector("#company-name").value.trim();if(name.length<2)return;activeCompany=ensureCompany({id:crypto.randomUUID?.()||String(Date.now()),name,year:1995,month:1,day:1,speed:1,cash:25000,createdAt:Date.now()});companies[slot]=activeCompany;persist(companies);startGame();};
 }
 
 class CityScene extends Phaser.Scene{
@@ -52,7 +72,7 @@ class CityScene extends Phaser.Scene{
       }
       if(!this.drag||!p.isDown)return;
       const dx=p.x-this.drag.x,dy=p.y-this.drag.y;
-      if(Math.abs(dx)+Math.abs(dy)>5)this.drag.moved=true;
+      if(Math.hypot(dx,dy)>=12)this.drag.moved=true;
       if(this.drag.moved){this.cameras.main.scrollX=this.drag.cx-dx/this.cameras.main.zoom;this.cameras.main.scrollY=this.drag.cy-dy/this.cameras.main.zoom;}
     });
     this.input.on("pointerup",p=>{
@@ -99,8 +119,7 @@ class CityScene extends Phaser.Scene{
     }
     g.destroy();map.setDepth(0);
     // Main company garage and a visible highlighted plot.
-    this.add.rectangle(1152,896,118,90,0xd6a64f,.12).setStrokeStyle(2,0xe8bd65,.9).setDepth(2);
-    this.add.image(1152,896,"office").setScale(1.48).setDepth(3);
+    (activeCompany.lots||[{x:1152,y:896}]).forEach(lot=>this.addCompanyLot(lot.x,lot.y));
     this.add.text(1152,963,"ТВОЯ КОМПАНИЯ",{fontFamily:"Manrope",fontSize:"11px",fontStyle:"bold",color:"#f3d28d",stroke:"#17211f",strokeThickness:4}).setOrigin(.5).setDepth(4);
     // street lamps and small park details
     for(let x=0;x<cols;x+=3)for(let y=0;y<rows;y+=3){if(x%6===2&&y%6===2){this.add.circle(x*64+32,y*64+32,3,0xe2c47d,.8).setDepth(5);}}
@@ -109,16 +128,17 @@ class CityScene extends Phaser.Scene{
     for(let i=0;i<18;i++){const vertical=i%2===0;const lane=vertical?((Math.floor(i/2)*4+1)%36)*64+24:((Math.floor(i/2)*4+1)%28)*64+24;const car=this.add.image(vertical?lane:((i*137)%2304),vertical?((i*97)%1792):lane,"car").setDepth(20).setScale(.55);if(vertical)car.setAngle(90);this.cars.push({obj:car,vertical,speed:22+(i%5)*8,dir:i%3===0?-1:1});}
     for(let i=0;i<25;i++){const p=this.add.image((i*173)%2304,(i*113)%1792,"person").setDepth(25).setScale(.42);this.people.push({obj:p,dx:Math.sin(i*4)*7,dy:Math.cos(i*3)*5,phase:i});}
   }
+  addCompanyLot(x,y){const lot=this.add.rectangle(x,y,118,90,0xd6a64f,.14).setStrokeStyle(2,0xe8bd65,.9).setDepth(2).setInteractive();const building=this.add.image(x,y,"office").setScale(1.48).setDepth(3).setInteractive();lot.on("pointerup",()=>{if(this.drag&&!this.drag.moved)this.scene.start("office");});building.on("pointerup",()=>{if(this.drag&&!this.drag.moved)this.scene.start("office");});}
   inspectAt(x,y){
-    if(Math.abs(x-1152)<105&&Math.abs(y-900)<90){this.scene.start("office");return;}
+    if((activeCompany.lots||[{x:1152,y:896}]).some(l=>Math.abs(x-l.x)<105&&Math.abs(y-l.y)<90)){this.scene.start("office");return;}
     const hint=ui.querySelector(".bottom-hint");if(hint)hint.textContent="Город развивается · Нажми на свой офис, чтобы выбрать его";
   }
   zoomAt(x,y,factor){const cam=this.cameras.main;const before=cam.getWorldPoint(x,y);cam.setZoom(Phaser.Math.Clamp(cam.zoom*factor,.48,2.2));const after=cam.getWorldPoint(x,y);cam.scrollX+=before.x-after.x;cam.scrollY+=before.y-after.y;}
-  createHud(){
-    ui.innerHTML=`<div class="hud"><div class="topbar"><div class="hud-card"><div class="company-name">${esc(activeCompany.name)}</div><div class="company-meta">ОСНОВАНА В 1995 · ГАРАЖНЫЙ СТАРТАП</div></div><div class="hud-card cash">${Number(activeCompany.cash||25000).toLocaleString("ru-RU")} ₽<small>КАПИТАЛ КОМПАНИИ</small></div></div><div class="bottom-hint">ПЕРЕТАСКИВАЙ КАРТУ · ЩИПКОМ МЕНЯЙ МАСШТАБ</div></div>`;
-  }
+  createHud(){mountHud("city");}
+
   update(time,delta){
-    const dt=delta/1000;
+    tickCompany(delta);
+    const dt=Math.min(100,delta)/1000;
     for(const c of this.cars){if(c.vertical)c.obj.y+=c.speed*c.dir*dt;else c.obj.x+=c.speed*c.dir*dt;const v=c.vertical?c.obj.y:c.obj.x;if(v> (c.vertical?1850:2360))c.vertical?c.obj.y=-30:c.obj.x=-30;if(v< -40)c.vertical?c.obj.y=1800:c.obj.x=2320;}
     for(const p of this.people){p.phase+=dt;p.obj.x+=Math.sin(p.phase*1.2)*p.dx*dt;p.obj.y+=Math.cos(p.phase)*p.dy*dt;}
   }
@@ -179,15 +199,18 @@ class OfficeScene extends Phaser.Scene{
       this.tweens.add({targets:worker,angle:{from:-2,to:2},duration:900,ease:"Sine.inOut",yoyo:true,repeat:-1});
     });
 
-    ui.innerHTML=`<div class="office-ui"><div class="office-title"><strong>ИНЖЕНЕРНЫЙ ОФИС</strong><span>ЛАБОРАТОРИЯ · ${esc(activeCompany.name)}</span></div><button class="office-exit" id="back-to-city">← ВЕРНУТЬСЯ В ГОРОД</button><div class="office-caption">ПЕРВЫЙ ОФИС · РАБОЧИЕ МЕСТА И КОМАНДА</div></div>`;
-    ui.querySelector("#back-to-city").onclick=()=>this.scene.start("city");
+    mountHud("office");
+
     this.cameras.main.setBounds(0,0,880,640);
     this.cameras.main.centerOn(440,320);
     this.cameras.main.setZoom(Math.min(this.scale.width/900,this.scale.height/650,1.1));
   }
+  update(time,delta){tickCompany(delta);}
+
 }
 
 async function startGame(){
+  ensureCompany(activeCompany);
   ui.innerHTML="";
   try{
     game=new Phaser.Game({type:Phaser.AUTO,parent:"game",backgroundColor:"#263b3b",pixelArt:true,roundPixels:true,antialias:false,scale:{mode:Phaser.Scale.RESIZE,width:800,height:600,autoCenter:Phaser.Scale.CENTER_BOTH},render:{pixelArt:true,antialias:false,roundPixels:true},scene:[CityScene,OfficeScene],fps:{target:60,forceSetTimeOut:false}});
