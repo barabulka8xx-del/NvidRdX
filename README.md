@@ -1,34 +1,9 @@
-# Silicon Empire
+# Build an AI
 
-A mobile-first 2D pixel-art tycoon about building a CPU/GPU company.
+HTML/CSS/JavaScript-симулятор сборки ПК и обучения ИИ без игровых движков, canvas и WebGL.
 
-## Run locally
+Локально: открой index.html; если браузер блокирует ES modules, запусти `python -m http.server 8080`.
 
-```bash
-npm install
-npm run dev
-```
+Сервер: `npm install`, затем `npm start` (порт 8787). В `src/main.js` переключи MODE на `server`, задай API_BASE_URL. Данные сохраняются в data.json.
 
-Build for static hosting:
-
-```bash
-npm run build
-```
-
-## Current foundation
-
-- Three independent company save slots (stored locally in the browser).
-- Company naming and 1995 start.
-- Large scrollable pixel-art city.
-- Animated road traffic and pedestrians.
-- Touch-friendly camera movement and wheel zoom.
-- A highlighted company headquarters plot.
-
-## Roadmap
-
-1. Detailed interiors for owned garages, offices and labs; place desks, chairs, monitors and equipment.
-2. Employees with jobs, schedules and visible work animations.
-3. CPU and GPU design benches with component-driven product visuals.
-4. Research, manufacturing, sales and company progression.
-
-The city and interiors will use different pixel-art scales: compact TheoTown-like city tiles and larger, more detailed indoor scenes.
+Источники фото: IMAGE-CREDITS.md.
