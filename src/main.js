@@ -1,4 +1,3 @@
-import "./style.css";
 const MODE="local", API_BASE_URL="http://localhost:8787", KEY="build-ai-save-v1";
 const $=s=>document.querySelector(s), uid=()=>crypto.randomUUID?.()||String(Date.now()+Math.random()), cash=n=>"$"+Math.floor(n).toLocaleString("en-US");
 const C={gpu:[["GTX Starter",950,160],["RTX Workhorse",2800,310],["Tensor Pro",7200,520],["DataCore X",18000,850],["Orbit Matrix",52000,1250]],chip:[["Core Basic",420,65],["Neural 8",1450,105],["Tensor CPU",3900,155],["Silicon X",9800,220],["Quantum NPU",26000,290]],fan:[["Air 80",120,8],["Dual Tower",420,16],["Liquid Loop",1350,25],["Server Radiator",3900,35],["Orbital Radiator",11000,42]],psu:[["Power 450",350,450],["Power 850",980,850],["Server 1600",2800,1600],["Titan 3000",7800,3000],["Orbital 6000",22000,6000]],breaker:[["Home 16A",90,1200],["Line 32A",260,2400],["Rack 63A",850,4800],["Industrial 100A",2400,7600],["Orbital Relay",7200,12000]]};
