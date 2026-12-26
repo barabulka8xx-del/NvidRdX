@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+let Phaser = null;
 import "./style.css";
 
 const STORAGE_KEY = "silicon-empire-companies-v1";
@@ -187,8 +187,17 @@ class OfficeScene extends Phaser.Scene{
   }
 }
 
-function startGame(){
+async function startGame(){
   ui.innerHTML="";
-  game=new Phaser.Game({type:Phaser.AUTO,parent:"game",backgroundColor:"#263b3b",pixelArt:true,roundPixels:true,antialias:false,scale:{mode:Phaser.Scale.RESIZE,width:800,height:600,autoCenter:Phaser.Scale.CENTER_BOTH},render:{pixelArt:true,antialias:false,roundPixels:true},scene:[CityScene,OfficeScene],fps:{target:60,forceSetTimeOut:false}});
+  try{
+    if(!Phaser) Phaser=(await import("phaser")).default;
+    game=new Phaser.Game({type:Phaser.AUTO,parent:"game",backgroundColor:"#263b3b",pixelArt:true,roundPixels:true,antialias:false,scale:{mode:Phaser.Scale.RESIZE,width:800,height:600,autoCenter:Phaser.Scale.CENTER_BOTH},render:{pixelArt:true,antialias:false,roundPixels:true},scene:[CityScene,OfficeScene],fps:{target:60,forceSetTimeOut:false}});
+  }catch(error){
+    console.error("Silicon Empire startup error:",error);
+    ui.innerHTML="<section class=\"screen\"><div class=\"panel\"><div class=\"eyebrow\">SILICON EMPIRE · ОШИБКА ЗАПУСКА</div><h2 class=\"brand\" style=\"font-size:28px\">Не удалось запустить игру</h2><p class=\"sub\">Меню компании работает, но игровой движок не загрузился. Проверь подключение к интернету и обнови страницу. Если ошибка повторится, отправь разработчику этот текст:</p><pre id=\"startup-error\" style=\"white-space:pre-wrap;overflow-wrap:anywhere;color:#f0c879;font-size:11px\"></pre><div class=\"actions\"><button class=\"btn secondary\" id=\"startup-back\">В МЕНЮ</button><button class=\"btn primary\" id=\"startup-retry\">ПОВТОРИТЬ</button></div></div></section>";
+    ui.querySelector("#startup-error").textContent=error?.message||String(error);
+    ui.querySelector("#startup-back").onclick=showMenu;
+    ui.querySelector("#startup-retry").onclick=()=>startGame();
+  }
 }
 showMenu();
