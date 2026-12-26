@@ -36,9 +36,29 @@ class CityScene extends Phaser.Scene{
     this.buildTextures();
     this.drawCity();
     this.addTraffic();
-    this.input.on("pointerdown",p=>{this.drag={x:p.x,y:p.y,cx:this.cameras.main.scrollX,cy:this.cameras.main.scrollY,moved:false};});
-    this.input.on("pointermove",p=>{if(!this.drag||!p.isDown)return;const dx=p.x-this.drag.x,dy=p.y-this.drag.y;if(Math.abs(dx)+Math.abs(dy)>5)this.drag.moved=true;if(this.drag.moved){this.cameras.main.scrollX=this.drag.cx-dx/this.cameras.main.zoom;this.cameras.main.scrollY=this.drag.cy-dy/this.cameras.main.zoom;}});
-    this.input.on("pointerup",p=>{if(this.drag&&!this.drag.moved){const w=this.cameras.main.getWorldPoint(p.x,p.y);this.inspectAt(w.x,w.y);}this.drag=null;});
+    this.pinchDistance=0;
+    this.input.on("pointerdown",p=>{
+      const down=this.input.pointers.filter(pointer=>pointer.isDown);
+      if(down.length>=2){this.pinchDistance=Phaser.Math.Distance.Between(down[0].x,down[0].y,down[1].x,down[1].y);this.drag=null;return;}
+      this.drag={x:p.x,y:p.y,cx:this.cameras.main.scrollX,cy:this.cameras.main.scrollY,moved:false};
+    });
+    this.input.on("pointermove",p=>{
+      const down=this.input.pointers.filter(pointer=>pointer.isDown);
+      if(down.length>=2){
+        const centerX=(down[0].x+down[1].x)/2,centerY=(down[0].y+down[1].y)/2;
+        const distance=Phaser.Math.Distance.Between(down[0].x,down[0].y,down[1].x,down[1].y);
+        if(this.pinchDistance>0&&distance>0)this.zoomAt(centerX,centerY,distance/this.pinchDistance);
+        this.pinchDistance=distance;this.drag=null;return;
+      }
+      if(!this.drag||!p.isDown)return;
+      const dx=p.x-this.drag.x,dy=p.y-this.drag.y;
+      if(Math.abs(dx)+Math.abs(dy)>5)this.drag.moved=true;
+      if(this.drag.moved){this.cameras.main.scrollX=this.drag.cx-dx/this.cameras.main.zoom;this.cameras.main.scrollY=this.drag.cy-dy/this.cameras.main.zoom;}
+    });
+    this.input.on("pointerup",p=>{
+      if(this.drag&&!this.drag.moved){const w=this.cameras.main.getWorldPoint(p.x,p.y);this.inspectAt(w.x,w.y);}
+      this.drag=null;this.pinchDistance=0;
+    });
     this.input.on("wheel",(p,objs,dx,dy)=>this.zoomAt(p.x,p.y,dy<0?1.12:.89));
     this.input.addPointer(1);
     this.scale.on("resize",()=>this.cameras.main.setBounds(0,0,2304,1792));
