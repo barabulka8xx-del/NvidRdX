@@ -13,7 +13,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 
 // Company simulation + independent mobile HUD
 let hudMode="city",toastTimer=0;
-function ensureCompany(c){c.cash=Number(c.cash)||25000;c.year=Number(c.year)||1995;c.month=Number(c.month)||1;c.day=Number(c.day)||1;c.speed=[0,1,2].includes(Number(c.speed))?Number(c.speed):1;c.timeRemainder=Number(c.timeRemainder)||0;c.expansionLevel=Number(c.expansionLevel)||0;c.lots=Array.isArray(c.lots)&&c.lots.length?c.lots:[{x:1152,y:896}];c.products=Array.isArray(c.products)?c.products:[];c.production=Array.isArray(c.production)?c.production:[];c.inventory=Array.isArray(c.inventory)?c.inventory:[];return c;}
+function ensureCompany(c){c.cash=Number.isFinite(Number(c.cash))?Number(c.cash):25000;c.year=Number(c.year)||1995;c.month=Number(c.month)||1;c.day=Number(c.day)||1;c.speed=[0,1,2].includes(Number(c.speed))?Number(c.speed):1;c.timeRemainder=Number(c.timeRemainder)||0;c.expansionLevel=Number(c.expansionLevel)||0;c.lots=Array.isArray(c.lots)&&c.lots.length?c.lots:[{x:1152,y:896}];c.products=Array.isArray(c.products)?c.products:[];c.production=Array.isArray(c.production)?c.production:[];c.inventory=Array.isArray(c.inventory)?c.inventory:[];return c;}
 function saveActive(){const i=companies.findIndex(c=>c&&c.id===activeCompany.id);if(i>=0){companies[i]=activeCompany;persist(companies);}}
 function money(n){return Math.max(0,Number(n)||0).toLocaleString("ru-RU")+" ₽";}
 function toast(t){const e=ui.querySelector("#game-toast");if(!e)return;e.textContent=t;e.classList.add("visible");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("visible"),2600);}
@@ -128,7 +128,7 @@ class CityScene extends Phaser.Scene{
     for(let i=0;i<18;i++){const vertical=i%2===0;const lane=vertical?((Math.floor(i/2)*4+1)%36)*64+24:((Math.floor(i/2)*4+1)%28)*64+24;const car=this.add.image(vertical?lane:((i*137)%2304),vertical?((i*97)%1792):lane,"car").setDepth(20).setScale(.55);if(vertical)car.setAngle(90);this.cars.push({obj:car,vertical,speed:22+(i%5)*8,dir:i%3===0?-1:1});}
     for(let i=0;i<25;i++){const p=this.add.image((i*173)%2304,(i*113)%1792,"person").setDepth(25).setScale(.42);this.people.push({obj:p,dx:Math.sin(i*4)*7,dy:Math.cos(i*3)*5,phase:i});}
   }
-  addCompanyLot(x,y){const lot=this.add.rectangle(x,y,118,90,0xd6a64f,.14).setStrokeStyle(2,0xe8bd65,.9).setDepth(2).setInteractive();const building=this.add.image(x,y,"office").setScale(1.48).setDepth(3).setInteractive();lot.on("pointerup",()=>{if(this.drag&&!this.drag.moved)this.scene.start("office");});building.on("pointerup",()=>{if(this.drag&&!this.drag.moved)this.scene.start("office");});}
+  addCompanyLot(x,y){const lot=this.add.rectangle(x,y,118,90,0xd6a64f,.14).setStrokeStyle(2,0xe8bd65,.9).setDepth(2).setInteractive().setData("company_lot",true);const building=this.add.image(x,y,"office").setScale(1.48).setDepth(3).setInteractive();lot.on("pointerup",()=>{if(this.drag&&!this.drag.moved)this.scene.start("office");});building.on("pointerup",()=>{if(this.drag&&!this.drag.moved)this.scene.start("office");});}
   inspectAt(x,y){
     if((activeCompany.lots||[{x:1152,y:896}]).some(l=>Math.abs(x-l.x)<105&&Math.abs(y-l.y)<90)){this.scene.start("office");return;}
     const hint=ui.querySelector(".bottom-hint");if(hint)hint.textContent="Город развивается · Нажми на свой офис, чтобы выбрать его";
