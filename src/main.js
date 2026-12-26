@@ -110,7 +110,7 @@ class CityScene extends Phaser.Scene{
     for(let i=0;i<25;i++){const p=this.add.image((i*173)%2304,(i*113)%1792,"person").setDepth(25).setScale(.42);this.people.push({obj:p,dx:Math.sin(i*4)*7,dy:Math.cos(i*3)*5,phase:i});}
   }
   inspectAt(x,y){
-    if(Math.abs(x-1152)<85&&Math.abs(y-900)<80){ui.querySelector(".bottom-hint").textContent="ТВОЙ ОФИС · Интерьеры и рабочие места появятся в следующем этапе";return;}
+    if(Math.abs(x-1152)<105&&Math.abs(y-900)<90){this.scene.start("office");return;}
     const hint=ui.querySelector(".bottom-hint");if(hint)hint.textContent="Город развивается · Нажми на свой офис, чтобы выбрать его";
   }
   zoomAt(x,y,factor){const cam=this.cameras.main;const before=cam.getWorldPoint(x,y);cam.setZoom(Phaser.Math.Clamp(cam.zoom*factor,.48,2.2));const after=cam.getWorldPoint(x,y);cam.scrollX+=before.x-after.x;cam.scrollY+=before.y-after.y;}
@@ -123,8 +123,72 @@ class CityScene extends Phaser.Scene{
     for(const p of this.people){p.phase+=dt;p.obj.x+=Math.sin(p.phase*1.2)*p.dx*dt;p.obj.y+=Math.cos(p.phase)*p.dy*dt;}
   }
 }
+
+class OfficeScene extends Phaser.Scene{
+  constructor(){super("office");}
+  create(){
+    this.cameras.main.setBackgroundColor("#11191c");
+    const g=this.make.graphics({x:0,y:0,add:false});
+    const tex=(key,w,h,draw)=>{g.clear();draw(g);g.generateTexture(key,w,h);};
+    tex("office-floor",32,32,q=>{q.fillStyle(0x59615b);q.fillRect(0,0,32,32);q.fillStyle(0x687068);q.fillRect(1,1,30,30);q.fillStyle(0x505a55);q.fillRect(0,30,32,2);q.fillRect(30,0,2,32);q.fillStyle(0x77796b);q.fillRect(4,4,2,2);q.fillRect(24,20,2,2);});
+    tex("office-wall",32,32,q=>{q.fillStyle(0x29373a);q.fillRect(0,0,32,32);q.fillStyle(0x405052);q.fillRect(1,1,30,29);q.fillStyle(0x536164);q.fillRect(1,1,30,3);q.fillStyle(0x202c30);q.fillRect(0,29,32,3);});
+    tex("office-desk",112,64,q=>{q.fillStyle(0x263034);q.fillRect(8,12,96,46);q.fillStyle(0x87613e);q.fillRect(5,7,102,43);q.fillStyle(0xc08e55);q.fillRect(8,8,96,5);q.fillStyle(0x68472f);q.fillRect(13,17,86,28);q.fillStyle(0x9c7044);q.fillRect(15,18,82,3);q.fillStyle(0x293438);q.fillRect(14,48,8,13);q.fillRect(90,48,8,13);});
+    tex("office-monitor",48,48,q=>{q.fillStyle(0x172126);q.fillRect(5,3,38,28);q.fillStyle(0x58666a);q.fillRect(8,6,32,21);q.fillStyle(0x17343b);q.fillRect(10,8,28,17);q.fillStyle(0x60a7a0);q.fillRect(13,11,17,2);q.fillRect(13,16,21,2);q.fillRect(13,21,12,2);q.fillStyle(0x242f33);q.fillRect(22,31,5,9);q.fillRect(15,40,19,3);});
+    tex("office-chair",40,48,q=>{q.fillStyle(0x202b30);q.fillRect(9,4,22,23);q.fillStyle(0x52616a);q.fillRect(11,6,18,18);q.fillStyle(0x303d43);q.fillRect(8,25,24,8);q.fillStyle(0x1c2529);q.fillRect(18,32,4,11);q.fillRect(7,42,26,3);q.fillRect(5,39,5,5);q.fillRect(30,39,5,5);});
+    tex("office-server",64,112,q=>{q.fillStyle(0x11191d);q.fillRect(3,2,58,108);q.fillStyle(0x46545a);q.fillRect(6,5,52,101);for(let y=11;y<96;y+=20){q.fillStyle(0x202c32);q.fillRect(10,y,44,15);q.fillStyle(0x6d8586);q.fillRect(14,y+4,4,4);q.fillRect(22,y+4,4,4);q.fillStyle(0x4c9b86);q.fillRect(43,y+4,4,4);q.fillStyle(0x11191d);q.fillRect(12,y+12,38,1);}});
+    tex("office-plant",48,64,q=>{q.fillStyle(0x684b35);q.fillRect(13,44,23,16);q.fillStyle(0x98704b);q.fillRect(15,43,19,4);q.fillStyle(0x285b43);q.fillRect(21,10,7,38);q.fillRect(7,23,19,8);q.fillRect(23,17,18,9);q.fillRect(10,12,13,13);q.fillStyle(0x4b8055);q.fillRect(13,14,8,6);q.fillRect(29,19,8,5);});
+    tex("office-board",112,64,q=>{q.fillStyle(0x29383c);q.fillRect(2,3,108,58);q.fillStyle(0xd0cbb7);q.fillRect(6,7,100,49);q.fillStyle(0x7b8c82);q.fillRect(15,15,32,3);q.fillRect(15,24,68,2);q.fillStyle(0xc18d4f);q.fillRect(15,34,48,3);q.fillStyle(0x5e827a);q.fillRect(15,43,78,2);});
+    g.destroy();
+
+    // Compact engineering office: tiled floor, insulated walls and daylight windows.
+    for(let y=0;y<16;y++)for(let x=0;x<24;x++)this.add.image(64+x*32,64+y*32,"office-floor").setDepth(0);
+    for(let x=0;x<24;x++){this.add.image(64+x*32,48,"office-wall").setDepth(4);this.add.image(64+x*32,576,"office-wall").setDepth(4);}
+    for(let y=1;y<17;y++){this.add.image(48,48+y*32,"office-wall").setDepth(4);this.add.image(832,48+y*32,"office-wall").setDepth(4);}
+    // Windows and warm ceiling lights.
+    for(const x of [190,350,510,670]){
+      this.add.rectangle(x,50,94,8,0x8ab0b0).setDepth(5);
+      this.add.rectangle(x,53,86,3,0xc5d8c9).setDepth(6);
+      this.add.rectangle(x,83,84,2,0xd6bd7e,.55).setDepth(2);
+    }
+    this.add.rectangle(440,314,650,420,0x000000,.12).setDepth(1);
+    this.add.rectangle(440,308,640,410,0x283538,.9).setStrokeStyle(4,0x77847c,.9).setDepth(2);
+    this.add.text(440,105,activeCompany.name.toUpperCase()+"  /  ENGINEERING",{fontFamily:"Manrope",fontSize:"15px",fontStyle:"bold",color:"#e7c783",letterSpacing:2}).setOrigin(.5).setDepth(8);
+    this.add.text(440,126,"ГАРАЖНАЯ ЛАБОРАТОРИЯ · 1995",{fontFamily:"Manrope",fontSize:"9px",color:"#9aaba7",letterSpacing:2}).setOrigin(.5).setDepth(8);
+
+    // Workstations with CRT displays, keyboards, chairs and cable trays.
+    const stations=[[230,240],[440,240],[650,240],[230,405],[440,405],[650,405]];
+    stations.forEach(([x,y],i)=>{
+      this.add.image(x,y+24,"office-desk").setDepth(y+20);
+      this.add.image(x,y-7,"office-monitor").setDepth(y+25);
+      this.add.rectangle(x,y+20,36,5,0x252d30).setDepth(y+27);
+      this.add.image(x,y+64,"office-chair").setDepth(y+65);
+      this.add.text(x,y+88,"РАБОЧЕЕ МЕСТО 0"+(i+1),{fontFamily:"Manrope",fontSize:"8px",fontStyle:"bold",color:"#aeb9ae"}).setOrigin(.5).setDepth(100);
+    });
+    this.add.image(112,230,"office-server").setDepth(260);
+    this.add.image(768,230,"office-server").setDepth(260);
+    this.add.image(112,425,"office-plant").setDepth(455);
+    this.add.image(768,425,"office-plant").setDepth(455);
+    this.add.image(440,485,"office-board").setDepth(490);
+    this.add.text(440,535,"CPU / GPU · ПРОТОТИПИРОВАНИЕ",{fontFamily:"Manrope",fontSize:"10px",fontStyle:"bold",color:"#d8c28e",letterSpacing:1}).setOrigin(.5).setDepth(500);
+
+    // Staff move between stations instead of remaining static decorations.
+    const staff=[[280,300],[490,300],[700,465]];
+    staff.forEach(([x,y],i)=>{
+      const worker=this.add.image(x,y,"person").setScale(.68).setDepth(y+2);
+      this.tweens.add({targets:worker,x:x+(i%2?22:-22),y:y+(i===2?-8:8),duration:2600+i*420,ease:"Sine.inOut",yoyo:true,repeat:-1});
+      this.tweens.add({targets:worker,angle:{from:-2,to:2},duration:900,ease:"Sine.inOut",yoyo:true,repeat:-1});
+    });
+
+    ui.innerHTML=`<div class="office-ui"><div class="office-title"><strong>ИНЖЕНЕРНЫЙ ОФИС</strong><span>ЛАБОРАТОРИЯ · ${esc(activeCompany.name)}</span></div><button class="office-exit" id="back-to-city">← ВЕРНУТЬСЯ В ГОРОД</button><div class="office-caption">ПЕРВЫЙ ОФИС · РАБОЧИЕ МЕСТА И КОМАНДА</div></div>`;
+    ui.querySelector("#back-to-city").onclick=()=>this.scene.start("city");
+    this.cameras.main.setBounds(0,0,880,640);
+    this.cameras.main.centerOn(440,320);
+    this.cameras.main.setZoom(Math.min(this.scale.width/900,this.scale.height/650,1.1));
+  }
+}
+
 function startGame(){
   ui.innerHTML="";
-  game=new Phaser.Game({type:Phaser.AUTO,parent:"game",backgroundColor:"#263b3b",pixelArt:true,roundPixels:true,antialias:false,scale:{mode:Phaser.Scale.RESIZE,width:800,height:600,autoCenter:Phaser.Scale.CENTER_BOTH},render:{pixelArt:true,antialias:false,roundPixels:true},scene:[CityScene],fps:{target:60,forceSetTimeOut:false}});
+  game=new Phaser.Game({type:Phaser.AUTO,parent:"game",backgroundColor:"#263b3b",pixelArt:true,roundPixels:true,antialias:false,scale:{mode:Phaser.Scale.RESIZE,width:800,height:600,autoCenter:Phaser.Scale.CENTER_BOTH},render:{pixelArt:true,antialias:false,roundPixels:true},scene:[CityScene,OfficeScene],fps:{target:60,forceSetTimeOut:false}});
 }
 showMenu();
