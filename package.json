@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build"
+    "build": "vite build",
+    "check": "node --check src/main.js && node --check server.js"
   },
   "dependencies": {
     "express": "^4.21.2"
