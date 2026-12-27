@@ -1,6 +1,33 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101722"><title>ТИХИЙ ГОРОД</title></head>
-<body><main id="shell"><canvas id="game"></canvas>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101722">
+<title>ТИХИЙ ГОРОД</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b111a;color:#eef4f7;font-family:system-ui,sans-serif;touch-action:none}
+#shell{position:relative;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#263a45 0,#111d2a 65%,#09111d 100%)}
+#game{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
+header{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 13px) 17px 12px;background:linear-gradient(#08101be8,transparent);font-size:10px;letter-spacing:.15em;text-shadow:0 2px 5px #000;pointer-events:none}
+header b{font-weight:800}header div{padding:8px 10px;border:1px solid #ffffff38;border-radius:10px;background:#0a1425d9;letter-spacing:.08em;box-shadow:0 5px 20px #0005}header strong{margin-left:8px;font-size:12px}
+.hint{position:absolute;top:66px;left:17px;padding:8px 10px;border:1px solid #ffffff30;border-radius:8px;background:#0a1425d9;font-size:10px;color:#e1e9ee;box-shadow:0 5px 20px #0004}.hint i{color:#e8b86b;font-style:normal}
+#district{position:absolute;left:17px;bottom:19px;color:#f0d5a4;font-size:9px;font-weight:800;letter-spacing:.16em;text-shadow:0 2px 5px #000;pointer-events:none}
+#message{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);padding:8px 12px;border:1px solid #ffffff30;border-radius:20px;background:#0b1425d9;font-size:10px;white-space:nowrap;pointer-events:none;box-shadow:0 5px 20px #0005}
+.controls{display:none;position:absolute;left:13px;bottom:55px;flex-direction:column;align-items:center;gap:4px}.controls div{display:flex;gap:4px}
+.controls button,#inspect{width:44px;height:44px;border:1px solid #ffffff55;border-radius:12px;background:linear-gradient(145deg,#25384cdd,#0c1729ee);color:#fff;font-size:17px;box-shadow:0 5px 16px #0008;touch-action:none}
+.controls button:active,#inspect:active{background:#52677d}
+#inspect{display:none;position:absolute;right:18px;bottom:62px;border-radius:50%;color:#f3d39b}#inspect small{position:absolute;top:46px;left:50%;transform:translateX(-50%);font-size:8px;white-space:nowrap;color:white}
+#boot-error{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;padding:30px;background:#09111de8;color:#f1f4f6;z-index:10}
+#boot-error.show{display:flex}#boot-error section{max-width:320px;padding:24px;border:1px solid #ffffff25;border-radius:16px;background:#172434}#boot-error h2{font-size:18px;margin:0 0 10px}#boot-error p{font-size:13px;color:#b9c7d1;line-height:1.5}
+@media(pointer:coarse),(max-width:760px){.controls{display:flex}#inspect{display:block}#message{bottom:16px;max-width:48%;overflow:hidden;text-overflow:ellipsis}#district{bottom:22px;max-width:40%;font-size:8px}.hint{font-size:9px}}
+</style>
+</head>
+<body>
+<main id="shell"><canvas id="game"></canvas>
 <header><b>✦ ТИХИЙ ГОРОД</b><div><span id="weatherIcon">☀</span> <span id="weather">ЯСНО</span> <strong id="clock">08:20</strong></div></header>
 <div class="hint">WASD / стрелки — гулять <i>·</i> Исследуй город</div><div id="district">ЦЕНТРАЛЬНЫЙ РАЙОН</div><div id="message">Город живёт своим ритмом.</div>
-<div class="controls"><button data-key="up">▲</button><div><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div></div><button id="inspect">●<small>ОСМОТРЕТЬ</small></button></main><script type="module" src="./src/main.js"></script></body></html>
+<div class="controls"><button data-key="up">▲</button><div><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div></div><button id="inspect">●<small>ОСМОТРЕТЬ</small></button>
+<div id="boot-error"><section><h2>Город не загрузился</h2><p>Игровой модуль не запустился. Обнови страницу после завершения публикации.</p></section></div>
+</main><script type="module" src="./src/main.js"></script><script>window.addEventListener('error',()=>document.getElementById('boot-error').classList.add('show'));window.addEventListener('unhandledrejection',()=>document.getElementById('boot-error').classList.add('show'));</script>
+</body></html>
